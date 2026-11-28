@@ -12,6 +12,7 @@ export const emptyProfile = {
     website: "",
   },
   about: "",
+  posts: [],
   experience: [],
   education: [],
   // Set when the user reorders a section by hand; otherwise it follows the dates.

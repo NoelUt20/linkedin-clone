@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Award, Briefcase, Download, GraduationCap, TriangleAlert, Trash2 } from "lucide-react";
 
 import { AboutCard } from "@/components/profile/about-card";
@@ -10,6 +10,7 @@ import { EducationCard } from "@/components/profile/education-card";
 import { ExperienceCard } from "@/components/profile/experience-card";
 import { IntroCard } from "@/components/profile/intro-card";
 import { MobileTopBar } from "@/components/profile/mobile-chrome";
+import { PostsCard } from "@/components/profile/posts-card";
 import { ProfileTabBar } from "@/components/profile/profile-tab-bar";
 import { SkillsCard } from "@/components/profile/skills-card";
 import { ThemeToggle } from "@/components/profile/theme-toggle";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { companies } from "@/data/companies";
 import { emptyProfile } from "@/data/empty-profile";
 import { schools } from "@/data/schools";
+import { collectFileIds, pruneFiles } from "@/lib/file-store";
 import { displayLogo } from "@/lib/logo";
 import { useProfilesStorage } from "@/lib/use-profiles-storage";
 
@@ -36,6 +38,15 @@ export default function ProfilePage() {
 
   const [resetOpen, setResetOpen] = useState(false);
   const [closeTabId, setCloseTabId] = useState(null);
+
+  // Once per visit, delete uploaded PDFs that nothing refers to any more
+  // (removed posts, replaced uploads, deleted profiles).
+  const pruned = useRef(false);
+  useEffect(() => {
+    if (!hydrated || pruned.current) return;
+    pruned.current = true;
+    pruneFiles(collectFileIds(profiles)).catch(() => {});
+  }, [hydrated, profiles]);
 
   if (!hydrated || !activeProfile) {
     return <div className="min-h-screen bg-page" />;
@@ -121,6 +132,11 @@ export default function ProfilePage() {
             about={profile.about}
             onChange={(about) => updateActiveData((d) => ({ ...d, about }))}
           />
+          <PostsCard
+            posts={profile.posts ?? []}
+            author={{ name: profile.name, avatar: profile.avatar, verified: profile.verified }}
+            onChange={(posts) => updateActiveData((d) => ({ ...d, posts }))}
+          />
           <ExperienceCard
             experience={profile.experience}
             manualOrder={profile.manualOrder?.experience ?? false}
@@ -170,7 +186,7 @@ export default function ProfilePage() {
         open={resetOpen}
         onOpenChange={setResetOpen}
         title="Delete all profile data?"
-        description="This clears every field in this profile — intro, about, experience, education, certifications, and skills. This can't be undone."
+        description="This clears every field in this profile — intro, about, posts, experience, education, certifications, and skills. This can't be undone."
         onConfirm={resetActiveData}
         confirmLabel="Delete all"
       />
